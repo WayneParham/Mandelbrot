@@ -1,0 +1,33 @@
+# Compiled PC host binary and objects
+# (Note: LSCMAKE.EXE, LTOC.EXE, and MKARR.EXE are build tools and are tracked)
+man.exe
+MAN.EXE
+*.obj
+*.OBJ
+*.map
+*.MAP
+
+# Generated Transputer C intermediates
+# (Note: FLBOOT.TAL, FLLOAD.TAL, IDENT.TAL, and SRESET.TAL are source files)
+*.pp
+*.PP
+mandel.tal
+MANDEL.TAL
+smallman.tal
+SMALLMAN.TAL
+mlibp.tal
+MLIBP.TAL
+mlibs.tal
+MLIBS.TAL
+
+# Generated Transputer assembler/linker/array outputs
+*.trl
+*.TRL
+*.tld
+*.TLD
+*.bin
+*.BIN
+*.arr
+*.ARR
+*.log
+*.LOG
