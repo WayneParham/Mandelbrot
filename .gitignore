@@ -31,3 +31,7 @@ MLIBS.TAL
 *.ARR
 *.log
 *.LOG
+
+# DOS shell swap files
+*dosswap.*
+*DOSSWAP.*
