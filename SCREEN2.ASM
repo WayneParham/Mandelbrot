@@ -6,9 +6,12 @@
 ;  You may freely distribute copies or modifiy the program as a whole or in *
 ;  part, provided you insert in each copy appropriate copyright notices and *
 ;  disclaimer of warranty and send to CSA a copy of any modifications which *
-;  you plan to distribute.						    *
+;  you plan to distribute.						                            *
 ;  This program is provided as is without warranty of any kind. CSA is not  *
 ;  responsible for any damages arising out of the use of this program.      *
+;                                                                           *
+;  Portions and updates Copyright (C) 1995 Parham Data Products.            *
+;  All rights reserved.                                                     *
 ;***************************************************************************/
 ;****************************************************************************
 ; This program  is a screen driver program written for madelbrot.
@@ -19,6 +22,7 @@
 _TEXT      SEGMENT  BYTE PUBLIC 'CODE'
 _TEXT      ENDS
 _DATA      SEGMENT  WORD PUBLIC 'DATA'
+xms_drv    DD      0
 _DATA      ENDS
 CONST      SEGMENT WORD PUBLIC 'CONST'
 CONST      ENDS
@@ -331,5 +335,123 @@ hv6:
            ret
 _hrc_vect  ENDP
 
+; int xms_init(void)
+
+           PUBLIC  _xms_init
+_xms_init  PROC    NEAR
+           push    bx
+           push    es
+           mov     ax,4300H
+           int     2FH
+           cmp     al,80H
+           jne     xi_no
+           mov     ax,4310H
+           int     2FH
+           mov     WORD PTR xms_drv,bx
+           mov     WORD PTR xms_drv+2,es
+           mov     ax,1
+           jmp     SHORT xi_done
+xi_no:
+           xor     ax,ax
+xi_done:
+           pop     es
+           pop     bx
+           ret
+_xms_init  ENDP
+
+; unsigned int xms_free_kb(void)
+
+           PUBLIC  _xms_free_kb
+_xms_free_kb PROC  NEAR
+           cmp     WORD PTR xms_drv+2,0
+           je      xf_none
+           push    si
+           push    di
+           xor     bl,bl
+           mov     ah,08H
+           call    DWORD PTR xms_drv
+           pop     di
+           pop     si
+           or      bl,bl
+           jnz     xf_none
+           ret
+xf_none:
+           xor     ax,ax
+           ret
+_xms_free_kb ENDP
+
+; unsigned int xms_alloc(unsigned int kb)
+
+           PUBLIC  _xms_alloc
+_xms_alloc PROC    NEAR
+           push    bp
+           mov     bp,sp
+           cmp     WORD PTR xms_drv+2,0
+           je      xa_fail
+           push    si
+           push    di
+           mov     dx,[bp+4]
+           mov     ah,09H
+           call    DWORD PTR xms_drv
+           pop     di
+           pop     si
+           cmp     ax,1
+           jne     xa_fail
+           mov     ax,dx
+           pop     bp
+           ret
+xa_fail:
+           xor     ax,ax
+           pop     bp
+           ret
+_xms_alloc ENDP
+
+; void xms_free(unsigned int handle)
+
+           PUBLIC  _xms_free
+_xms_free  PROC    NEAR
+           push    bp
+           mov     bp,sp
+           cmp     WORD PTR xms_drv+2,0
+           je      xfr_done
+           mov     dx,[bp+4]
+           or      dx,dx
+           jz      xfr_done
+           push    si
+           push    di
+           mov     ah,0AH
+           call    DWORD PTR xms_drv
+           pop     di
+           pop     si
+xfr_done:
+           pop     bp
+           ret
+_xms_free  ENDP
+
+; int xms_move(void *emm_struct)
+
+           PUBLIC  _xms_move
+_xms_move  PROC    NEAR
+           push    bp
+           mov     bp,sp
+           push    si
+           push    di
+           cmp     WORD PTR xms_drv+2,0
+           je      xm_fail
+           mov     si,[bp+4]
+           mov     ah,0BH
+           call    DWORD PTR xms_drv
+           pop     di
+           pop     si
+           pop     bp
+           ret
+xm_fail:
+           xor     ax,ax
+           pop     di
+           pop     si
+           pop     bp
+           ret
+_xms_move  ENDP
+
 _TEXT      ENDS
-	   END
+           END

@@ -5,7 +5,8 @@ This is the source of the CSA Mandelbrot Rendering tool, created by Computer Sys
 It maps an existing Transputer network and loads workers onto every T4xx/T8xx found.
 
 Integer as well as floating point workers are provided.
-Graphical output is Hercules, CGA, EGA, or VGA (16 colors max).
+
+Graphical output is Hercules, CGA, EGA, VGA, SVGA or RGB TrueColor. By default, the program automatically detects and sizes the display to the best resolution and color depth supported by the hardware.
 
 
 Prerequisites
@@ -31,17 +32,15 @@ Usage
 -------------
 Type `man ?` at the DOS prompt for a quick summary of command-line options:
 
-    man [-b #] [-i #] [-a[#]cd#ehptv]
+    man [-b #] [-i #] [-s #] [-a[#]d#mpt]
 
 ### Command-Line Options
-* `-v` — VGA graphics (`640x480`, 16 colors)
-* `-e` — EGA graphics (`640x350`, 16 colors)
-* `-c` — CGA graphics (`320x200`, 4 colors)
-* `-h` — Hercules monochrome graphics (`720x348`, dithered)
-  *(If no video flag is given, `man` prompts you to choose a graphics mode at startup.)*
+* *(default, no `-m`)* — Automatically detects and selects the best available video mode (VESA SVGA 256-color or 15/16/24/32-bit RGB HiColor/TrueColor up to the display's maximum supported resolution using `HIMEM.SYS` XMS extended memory for the off-screen frame buffer, falling back automatically to VGA, EGA, CGA, or Hercules when VESA SVGA is unavailable)
+* `-m` — Prompt at startup to choose from all available video modes (with Auto-detect best mode listed first, followed by Hercules, CGA, EGA, VGA, and all detected VESA SVGA / RGB TrueColor modes)
 * `-b #` — B004-compatible link adaptor base I/O address (default `0x150`)
 * `-d#` — DMA channel (`1`–`3`)
 * `-p` — Enable DMA link transfers using default channel `1`
+* `-s #` — Built-in screen blanker timeout in minutes (default `5`; `-s 0` disables the screen blanker)
 * `-t` — Host-only mode (renders on the PC CPU without a Transputer network)
 * `-i #` — Fixed maximum iteration count (default scales automatically from `150` to `1024` with zoom depth)
 * `-a[#]` — Auto-zoom slideshow mode: continuously plays back saved coordinates from `man.dat` with an optional `#`-second pause (`0`–`9`, default `3`) between frames until a key is pressed
@@ -61,5 +60,13 @@ It then shows the command summary and waits at `-- Press a key to continue --`. 
 * **`PgDn`** — Save the current view's coordinates, range, and iteration count to `man.dat` (for playback with `man -a`).
 * **`End`** or **`Ctrl-C`** — Exit cleanly to MS-DOS, restoring text mode and shutting down link/DMA state (`Ctrl-C` works at any prompt or mid-render).
 
+### Built-In Screen Blanker & Automatic Wake/Redraw
+If no key is pressed and the mouse is not moved for 5 minutes (`BLANK_MINS = 5`, configurable via `-s #` or disabled with `-s 0`), `man` automatically parks the display in a blanked `80x25` text mode (cursor hidden, pure black screen)—even during long deep-zoom or Auto-Explore renders—while continuing off-screen rendering in the background. When enabled inside a Windows 95 (or Windows 3.1) DOS session, `man` also inspects Windows' configured screen-saver timeout at startup and automatically shortens its blanking interval to 15 seconds below Windows' timeout whenever an active Windows screen saver is set at or below `man`'s blanker timeout, ensuring `man` always leaves VESA SVGA mode and parks in standard text mode before Windows' screen saver engages. The screen stays blanked across subsequent Auto-Explore frame completions until you **move the mouse, click a mouse button, or press any key**, which re-enters the active graphics mode and immediately repaints the latest completed image from the frame buffer (without triggering a menu command or interrupting an active render). Clicking the mouse or pressing `Space` or `Enter` at the prompt likewise refreshes the display from the frame buffer.
+
 ### Automatic Reset
 Subsequent frames render into an off-screen frame buffer so the last completed image remains visible until the new frame is ready to swap onto the display. If zooming exceeds the numerical precision of the active math engine (64-bit floating-point on `T8xx`/Host, or 32-bit fixed-point on `T4xx`), or if Auto-Explore finds no region on the current screen within the `20%`–`70%` Mandelbrot-set membership window, the view automatically resets to the outermost initial frame and renders again from the top.
+
+### Running Under Windows 95
+When running `man.exe` inside a Windows 95 DOS session (rather than pure MS-DOS mode):
+* Run in **full-screen** DOS (`Alt+Enter`), as Windows 95 blocks VESA SVGA graphics modes in a windowed DOS box.
+* Because `man.exe` automatically detects Windows' active screen-saver timeout and parks in standard `80x25` text mode before a Windows GUI screen saver takes over the display, `man.exe` recovers cleanly when returning from a Windows screen saver or monitor standby (the first key press or mouse movement wakes Windows / monitor power, and the next key press or mouse movement restores the Mandelbrot display). If you prefer `man.exe`'s built-in screen blanker to handle screen blanking exclusively without launching Windows' own screen saver afterward, right-click your **MS-DOS Prompt** shortcut (or `MAN.EXE`) → **Properties** → **Misc** tab and uncheck **`Allow screen saver`** under *Foreground*.
